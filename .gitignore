@@ -13,12 +13,8 @@ build/
 .dev/
 # created by `npx skills add` when run from repo root during testing
 .agents/skills/
-roadmap-skill/.codex/skills/
 # demo artifacts
 demo-gif/
-
-# ffmpeg temp
-assets/palette.png
 
 # backups raros
 *.mp4~

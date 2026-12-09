@@ -4,18 +4,10 @@ AI-assisted ROADMAP.md management with evidence-backed task validation.
 
 ## Skills
 
-| Slash command | Purpose |
+| Skill | Purpose |
 |---|---|
-| `/roadmap` | Native slash palette and feature discovery |
-| `/roadmap-zero` | Guided one-command setup flow |
-| `/roadmap-maintain` | Sync, validate, and maintain the roadmap |
-| `/roadmap-status` | Inspect readiness and health |
-| `/roadmap-init` | Initialize a new roadmap |
-| `/roadmap-generate` | Regenerate from codebase scan |
-| `/roadmap-validate` | Validate task-to-code evidence |
-| `/roadmap-update` | Update task checked state |
-| `/roadmap-audit` | Audit task alignment |
-| `/roadmap-setup` | Generate host integration files |
+| `roadmap-init` | Create the first ROADMAP.md from a short interview (5 questions) |
+| `roadmap-update` | Keep ROADMAP.md in sync with real code: evaluate evidence and propose checked-state changes for the user's OK |
 
 ## Documentation
 

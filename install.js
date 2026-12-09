@@ -29,9 +29,17 @@ if (arg && LEGACY_SUBCMDS.includes(arg)) {
 // Delegate to the skills.sh standard installer. It produces the full UX
 // (agent auto-detect, box summary, security scan) and knows how to install
 // to any of the 70+ supported agents.
+//
+// On Windows `npx` is a .cmd file, which Node only spawns through a shell, so the
+// package path is quoted there (it breaks on paths with spaces otherwise). Elsewhere
+// no shell is used. The `skills` CLI is pinned so a breaking upstream release cannot
+// change what this shim installs.
+const SKILLS_CLI = 'skills@1.10.1';
+const isWin = process.platform === 'win32';
+const pkgDir = isWin ? '"' + __dirname + '"' : __dirname;
 const result = spawnSync(
   'npx',
-  ['--yes', 'skills', 'add', __dirname, '--skill', 'roadmap-init', '--skill', 'roadmap-update'],
-  { stdio: 'inherit', shell: true }
+  ['--yes', SKILLS_CLI, 'add', pkgDir, '--skill', 'roadmap-init', '--skill', 'roadmap-update'],
+  { stdio: 'inherit', shell: isWin }
 );
 process.exit(result.status == null ? 1 : result.status);

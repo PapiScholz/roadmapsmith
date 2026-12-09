@@ -1,32 +1,18 @@
 # Agent Execution Notes
 
-## RoadmapSmith Mode Rule
+## What ships
 
-Before generating or updating `ROADMAP.md`, determine the mode:
-
-- **Zero Mode** for empty or low-context repositories (no implementation files, no ROADMAP.md, stack undefined).
-- **Sync/Audit Mode** for existing repositories (code, tests, docs, TODOs, or an existing ROADMAP.md present).
-
-In Zero Mode, interview the developer using the 8 discovery questions in `skills/roadmap-sync/SKILL.md` before generating the roadmap.
-In Sync/Audit Mode, scan repository context, validate tasks against evidence, and sync checklist state.
-
-Do not mark roadmap tasks complete manually. Always call `roadmapsmith sync` and rely on evidence-based validation.
+Two skills: `skills/roadmap-init/SKILL.md` (new ROADMAP.md) and `skills/roadmap-update/SKILL.md`
+(sync an existing one against the code). Edit them in `skills/`; `npm run sync-skills` mirrors them
+to `plugins/roadmapsmith/skills/` and `npm run check-skills` fails on drift. The pre-1.3 Node CLI is
+archived in the `v1.4.0` tag and is not part of this branch.
 
 ## Retrospective Rules
 - For a user-requested implementation, leave the resulting diff in the shared checkout unless the user explicitly asks for an isolated branch/worktree. If isolation is required, state its path and handoff before completion; never report work as applied while the user's checkout is unchanged. Before responding, verify `git status --short` in the checkout the user is actually using.
 - Do not let a generic worktree/branch workflow override the user's visible workspace or an explicit request to apply changes. A worktree is an opt-in isolation mechanism here, not a substitute for delivering the working-tree diff the user asked to see.
 - Run the full suite and any release gates only after the final diff is in the target checkout. Do not repeat expensive validation merely to compensate for moving work between worktrees.
 - Completion reports must state the exact location of the diff and whether it is unstaged, committed, or published. Do not offer merge/PR choices when the user did not ask for Git integration and no commit exists.
-- Keep test discovery scoped to `test/*.test.js`; do not let files in `test/fixtures` run as tests.
-- Preserve deterministic roadmap generation by semantically merging only phase checklist tasks (`Phase P0/P1/P2`) and keeping non-phase section IDs/status stable.
-- Ignore generic implementation words (for example: `implement`, `module`, `function`) in evidence matching; prioritize explicit paths/symbols and domain-specific tokens to reduce validation false positives.
-- When the public RoadmapSmith command contract changes (for example `setup`, `zero`, `maintain`, slash aliases, or VS Code task entrypoints), update all user-facing surfaces in the same pass: `README.md`, `roadmap-skill/README.md`, relevant `docs/use-cases/*`, `docs/release-readiness.md`, `skills.json`, `.claude-plugin/plugin.json`, `skills/roadmap-sync/agents/openai.yaml`, and the active changelog entries. Verify with a doc grep plus the full package test suite, and on this Windows machine prefer the absolute Node executable if `npm test` fails because `node` is missing from PATH.
-- Do not claim near-certainty on cross-surface UX work until the generated artifacts are exercised in a realistic temp-project flow. In this repo, `setup` generating files is not enough proof that launcher/task execution works; verify at least one generated launcher/task path against a resolvable CLI target before saying it is solid.
-- When a failing integration test depends on workspace-local CLI resolution, check the test fixture assumptions before changing product code. Here, the wasted time came from assuming the generated launcher should execute in a temp project with no resolvable CLI, when the real fix was to give the test a workspace CLI shim.
-- When a long chained command sequence produces inconsistent test/process errors (for example transient `spawn EPERM`), rerun critical checks (`npm test`, CLI smoke) as direct commands from `roadmap-skill/` before treating it as a product regression.
-- For filename case-compat behavior (`ROADMAP.md` vs `roadmap.md`), keep one integration test with runtime skip on case-insensitive filesystems (Windows) and enforce precedence logic through unit tests that mock directory entries.
-- Before release work, inspect `.github/workflows/ci.yml`, `roadmap-skill/package.json`, `roadmap-skill/package-lock.json`, and `roadmap-skill/CHANGELOG.md` together; version drift or a missing changelog entry is a release-prep issue, not something to discover after pushing.
-- Before any `git push` from this repo, run the broad dual-agent validation gate and reconcile both results first: one subagent owns `npm run validate:qa-regression`, one subagent owns `npm run validate:functional-smoke`, and neither gate is optional.
+- Before any `git push`, run `npm run check-skills`, `node .github/scripts/version-guard.mjs --base HEAD` and `claude plugin validate .`.
 - For release work on this repository, treat `main` as PR-only: direct pushes can be rejected by branch protection, so be ready to push a release branch, wait for required checks, and merge through GitHub.
 - In this Windows environment, do not rely on `git`, `gh`, `npm`, or `node` being available in PATH inside spawned shells or tools; prefer explicit executable paths when release, publish, auth, or validation steps matter.
 - When invoking `gh` by absolute path on this machine, also make `git` available in PATH for that process; `gh pr create` and related commands can fail even if `gh.exe` itself is found.

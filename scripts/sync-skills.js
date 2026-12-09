@@ -10,15 +10,22 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const SKILLS = ['roadmap-init', 'roadmap-update'];
+// Files mirrored per skill (relative to the skill folder).
+const SKILL_FILES = {
+  'roadmap-init': ['SKILL.md'],
+  'roadmap-update': ['SKILL.md', 'references/legacy.md']
+};
 
-const pairs = SKILLS.map(function (name) {
-  return {
-    name: name,
-    source: path.join(ROOT, 'skills', name, 'SKILL.md'),
-    mirror: path.join(ROOT, 'plugins', 'roadmapsmith', 'skills', name, 'SKILL.md')
-  };
-});
+const pairs = [];
+for (const name of Object.keys(SKILL_FILES)) {
+  for (const file of SKILL_FILES[name]) {
+    pairs.push({
+      name: name,
+      source: path.join(ROOT, 'skills', name, file),
+      mirror: path.join(ROOT, 'plugins', 'roadmapsmith', 'skills', name, file)
+    });
+  }
+}
 
 // package.json is source of truth for version. These manifests mirror it.
 const VERSION_MIRRORS = [

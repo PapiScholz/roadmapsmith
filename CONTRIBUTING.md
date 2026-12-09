@@ -12,22 +12,19 @@ Contributions are welcome. Please read through the guidelines below before openi
 
 ## Local Development
 
-The package lives in `roadmap-skill/`.
+The product is two skills: `skills/roadmap-init/SKILL.md` and `skills/roadmap-update/SKILL.md`.
+Edit them there; `plugins/roadmapsmith/skills/` is a mirror kept in sync by a script.
 
 ```bash
-cd roadmap-skill
-npm install
-npm test
-node bin/cli.js --help
+npm run sync-skills          # copy skills/ to the plugins/ mirror
+npm run check-skills         # fails if the mirror or the manifest versions drifted
+node .github/scripts/version-guard.mjs --base HEAD
+claude plugin validate .
+npm pack --dry-run           # what the npm package ships
 ```
 
-Recommended validation commands:
-
-```bash
-node bin/cli.js init --dry-run
-node bin/cli.js generate --project-root . --dry-run --audit
-node bin/cli.js validate --json
-```
+The pre-1.3 Node CLI is archived in the
+[`v1.4.0` tag](https://github.com/PapiScholz/roadmapsmith/tree/v1.4.0/legacy).
 
 ## Branches and Commits
 

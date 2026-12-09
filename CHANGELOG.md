@@ -4,35 +4,24 @@ All notable changes to RoadmapSmith are documented in this file.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [1.5.0] — 2026-12-09
 
-### Added — `/roadmap-update` (v1.4)
-- **Guard de placeholders en cascada de versión** (Step 2a). Antes: `0.0.0` en `package.json` de un scaffold pasaba como "versión válida" y Step 2b (prose stale) se volvía no-op silencioso. Ahora versiones que matchean `/^0\.0\.[0-9]+$/`, literales `unreleased` / `dev` / `TBD`, o `0.1.0` con mtime <7d hacen fall-through al siguiente candidato. Si ninguna resuelve semver real, WARNING automático.
-- **Detección de warnings legacy roadmapsmith CLI** (nuevo Step 3a). Bullets con `⚠️  no implementation evidence found ... 'roadmapsmith update --task <id>'` (residuo del generator pre-v1.0) se listan en WARNINGS con acción sugerida — el skill ya evalúa evidence cada corrida, esos bullets son ruido permanente.
-- **Ranking explícito de evidence signals** (Step 3). Antes: `grep`/`file`/`session`/`git log` tenían peso implícito. Ahora tabla numerada: git-log=2, file+function=2, grep=1, session=0.5. Umbrales: `strong` ≥ 3 con al menos 1 señal persistente, `weak` 1-2.5, `none` = 0. Session context sola NUNCA es strong. Output requerido: `evidence: git-log a1b2c3d + file:src/x.js, weight=strong`.
-- **Heurística de "task vaga" ampliada** (Step 2c). Además de las 4 frases hardcoded, matchea categoría verbo-genérico + sustantivo-global sin sujeto específico (`Improve test coverage`, `Add automated pipeline`). No-match si nombra archivo/módulo/función concreto.
-- **Modo terse cuando no hay drift** (Template). Si `DONE=0` AND `PROSE=0` AND `RENAME=0` AND `NEW=0` AND `WARNINGS<=2`, emite 1-liner `✓ no drift · MODE:<x> · VERSION:<source> · N pending · N warnings` en lugar de 40+ líneas de `(ninguno)`. Report completo solo con cambios reales o >2 warnings.
-- **Nota de nomenclatura `rs:` markers**. Sección corta antes de Invariantes aclarando que `<!-- rs:task=... -->` y `<!-- rs:managed:start -->` son residuos del CLI pre-v1.0 preservados por compat, no emitidos por el skill actual.
-- **Frontmatter `version: 1.4.0`** en el SKILL.md (antes no había campo version).
+### Changed
+- `description` de `roadmap-init` y `roadmap-update` reescritas como disparador ("Use when the user asks to ...", con frases en español e inglés) en lugar de describir el proceso; `roadmap-update` aclara que no aplica a una edición manual puntual de ROADMAP.md.
+- `roadmap-update`: el modo de scan se pregunta solo en repos grandes (más de 60 tasks o más de 500 archivos de código) o si el user lo pidió; en el resto corre full-scan directo.
+- `roadmap-update`: "determinístico" reemplazado por "pesos de evidence explícitos" (la decisión sigue siendo juicio del agente aplicando la tabla). La tabla aclara que una sola señal estructural (archivo existente = 2) no alcanza `strong` (>= 3); README alineado.
+- `roadmap-init`: dice "5 preguntas" (antes "3+2") y chequea si ya existe ROADMAP.md antes de preguntar.
+- El manejo de residuos del CLI pre-v1 (managed block `rs:`, warnings `roadmapsmith update`) pasa a `skills/roadmap-update/references/legacy.md`, que el skill solo lee si esos residuos aparecen. `scripts/sync-skills.js` y `package.json` `files` incluyen el nuevo archivo.
+- `install.js`: entrecomilla la ruta del paquete en Windows, no usa shell en el resto, y fija `skills@1.10.1`.
+- `skills.json`: notas de instalación alineadas con `install.js` (delega a `npx skills add`, no copia archivos), sin `npm install -g`, sin versiones de skill propias (la versión vive solo en `package.json`). Se quitó `version` del frontmatter de `roadmap-update` por la misma razón.
+- Keywords `deterministic` y `roadmap-generator` quitadas de los manifests de plugin.
+- CHANGELOG: el contenido que figuraba en `[Unreleased]` se reubica bajo `[1.4.0]` y `[1.3.0]`; se quitan rutas locales del autor.
+- `legacy/` (CLI archivado, ~3 MB) quitado de la rama principal para que no viaje con el clone ni con `npx skills add`; queda preservado en el tag `v1.4.0` (https://github.com/PapiScholz/roadmapsmith/tree/v1.4.0/legacy). Logo e icono del plugin Codex pasan a `assets/`; se quitan el hook de desarrollo `.claude/hooks/roadmap-sync.js` (y su registro en `.claude/settings.json`) y el bloque de dependabot de `legacy/roadmap-skill`.
+- `plugins/roadmapsmith/README.md` lista solo los skills reales (`roadmap-init`, `roadmap-update`); antes enumeraba slash commands que ya no existen.
 
-### Rationale (v1.4)
-Basado en autofeedback estructurado corriendo `/roadmap-update` v1.3 en `C:\Users\ezesc\Github\SGG`. 6 de 8 frictions aplicadas; 2 deferred (persistencia de `last_run_sha` y tracking de `[x]` con evidence deleted) por costo vs valor en un único repo reportando.
-
-### Added — `/roadmap-update` (v1.3)
-- **Version source of truth con cascada explícita** (Step 2a). Antes: asumía `package.json`; ahora prueba en orden `package.json` → `pyproject.toml` → `Cargo.toml` → `SKILL.md` YAML `version:` → `bin/**/*.js` const `TOOL_VERSION` → `git describe --tags`. Si ninguna resuelve, pregunta al user. Antes fallaba silencioso en repos zero-dep tipo skill-only.
-- **Detección de "managed block basura"** (nuevo Step 2c). Heurística sobre residuos del generator pre-v1.0 (`<!-- rs:managed -->` con >50% tasks tautológicas como "Stabilize project baseline", "Add automated test harness for Shell"). Solo agrega WARNING al reporte — cero acción automática, invariante de "no modificar sin OK" respetada.
-- **Detección de features shippeadas sin task** (nuevo Step 3b). Corre `git log --since="30 days ago"` filtrando `feat|fix|refactor`, grepea keywords del subject contra el ROADMAP, y lista los commits sin task en el `NEW` del reporte como `[INFERRED]` retroactivos. Aclaración de invariante: git log ES evidencia del repo (persistente), NO chat (efímero).
-- **RENAME+FLIP** para tasks vagas con implementación real detectada (Step 5). Ej: `- [ ] Add automated test harness for Shell` con `bin/lib/diff-classify.self-test.js` existente → propone rename a `- [x] Add self-test for bin/lib/diff-classify.js`. Regla estricta: solo cuando la task original matchea heurística de "vaga" Y la evidence es `strong`.
-- **Convención de labels canónicos para prose** (`[HISTÓRICO]`, `[STALE]`, `[FIXED]`, `[INFERRED]`). Documentada en Step 5 y en el template del reporte. Antes cada corrida elegía labels ad-hoc → caos de anotaciones en 6 meses.
-- **Logging explícito `[SC]` / `[SC→FS]`** por tool call en modo short-circuit (Step 0). Antes solo el `MODE:` final del reporte revelaba el fallback; ahora cada turno es auditable.
-
-### Added — `/roadmap-init` (v1.3)
-- **Signals de skill/plugin project como first-class type** (Step 1). Detecta 2+ de: SKILL.md YAML, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `commands/*.md` con frontmatter, `bin/*.js`, `plugins/**/skills/**/SKILL.md` → clasifica como `type: skill-plugin`. Cierra el bug clásico del generator pre-v1.0 que veía `install.sh/ps1` y clasificaba como "Shell".
-- **5ta pregunta opcional al user: project type override** (Step 2). Choices: `cli`, `skill-plugin`, `web`, `electron`, `monorepo`, `auto` (default). El override humano gana sobre el auto-detect cuando el detector falla feo.
-- **Task inference por type** (Step 4). Para `skill-plugin`: `Compact description in <skill>/SKILL.md`, `Add frontmatter to commands/<name>.md`, `Add smoke test for bin/<entrypoint>.js`. Para `cli`/`web`/`electron`/`monorepo`: plantillas específicas al ecosistema. Invariante nueva: NUNCA generar genéricos por lenguaje ("Add automated test harness for Shell") — ese es el bug legacy que dispara todo el feedback.
-
-### Rationale
-Basado en autofeedback estructurado corriendo `/roadmap-update` v1.2 en `C:\Users\ezesc\Github\doc-governance-skill`. Los 8 items van a las skills LLM (source de valor real de v1.0+), no al generator legacy en `legacy/roadmap-skill/` (deprecated, no shippado). Ver `ROADMAP.md` Deferred Backlog para ítems del feedback que quedaron fuera de scope.
+### Removed
+- Trigger proactivo de `roadmap-update`: vivía en el cuerpo del SKILL.md, que no está cargado hasta que el skill se activa, así que no podía disparar. El hook real sigue en `ROADMAP.md` como task diferida.
+- Sugerencia de `npx roadmapsmith@0.14 generate` en el aviso de managed block obsoleto.
 
 ## [1.4.3] — 2026-10-28
 
@@ -52,6 +41,38 @@ Basado en autofeedback estructurado corriendo `/roadmap-update` v1.2 en `C:\User
 ### Added
 - Ícono del plugin: `.claude-plugin/icon.svg` y `icon.png` de 512 px (una brújula, en el azul noche, crema y ámbar de los otros plugins del autor).
 - CI: `version-guard` falla un push que cambia el plugin sin subir `version`.
+
+## [1.4.0] — 2026-07-25
+
+### Added — `/roadmap-update` (v1.4)
+- **Guard de placeholders en cascada de versión** (Step 2a). Antes: `0.0.0` en `package.json` de un scaffold pasaba como "versión válida" y Step 2b (prose stale) se volvía no-op silencioso. Ahora versiones que matchean `/^0\.0\.[0-9]+$/`, literales `unreleased` / `dev` / `TBD`, o `0.1.0` con mtime <7d hacen fall-through al siguiente candidato. Si ninguna resuelve semver real, WARNING automático.
+- **Detección de warnings legacy roadmapsmith CLI** (nuevo Step 3a). Bullets con `⚠️  no implementation evidence found ... 'roadmapsmith update --task <id>'` (residuo del generator pre-v1.0) se listan en WARNINGS con acción sugerida — el skill ya evalúa evidence cada corrida, esos bullets son ruido permanente.
+- **Ranking explícito de evidence signals** (Step 3). Antes: `grep`/`file`/`session`/`git log` tenían peso implícito. Ahora tabla numerada: git-log=2, file+function=2, grep=1, session=0.5. Umbrales: `strong` ≥ 3 con al menos 1 señal persistente, `weak` 1-2.5, `none` = 0. Session context sola NUNCA es strong. Output requerido: `evidence: git-log a1b2c3d + file:src/x.js, weight=strong`.
+- **Heurística de "task vaga" ampliada** (Step 2c). Además de las 4 frases hardcoded, matchea categoría verbo-genérico + sustantivo-global sin sujeto específico (`Improve test coverage`, `Add automated pipeline`). No-match si nombra archivo/módulo/función concreto.
+- **Modo terse cuando no hay drift** (Template). Si `DONE=0` AND `PROSE=0` AND `RENAME=0` AND `NEW=0` AND `WARNINGS<=2`, emite 1-liner `✓ no drift · MODE:<x> · VERSION:<source> · N pending · N warnings` en lugar de 40+ líneas de `(ninguno)`. Report completo solo con cambios reales o >2 warnings.
+- **Nota de nomenclatura `rs:` markers**. Sección corta antes de Invariantes aclarando que `<!-- rs:task=... -->` y `<!-- rs:managed:start -->` son residuos del CLI pre-v1.0 preservados por compat, no emitidos por el skill actual.
+- **Frontmatter `version: 1.4.0`** en el SKILL.md (antes no había campo version).
+
+### Rationale (v1.4)
+Basado en autofeedback estructurado corriendo `/roadmap-update` v1.3 en un repo real. 6 de 8 frictions aplicadas; 2 deferred (persistencia de `last_run_sha` y tracking de `[x]` con evidence deleted) por costo vs valor en un único repo reportando.
+
+## [1.3.0] — 2026-07-19
+
+### Added — `/roadmap-update` (v1.3)
+- **Version source of truth con cascada explícita** (Step 2a). Antes: asumía `package.json`; ahora prueba en orden `package.json` → `pyproject.toml` → `Cargo.toml` → `SKILL.md` YAML `version:` → `bin/**/*.js` const `TOOL_VERSION` → `git describe --tags`. Si ninguna resuelve, pregunta al user. Antes fallaba silencioso en repos zero-dep tipo skill-only.
+- **Detección de "managed block basura"** (nuevo Step 2c). Heurística sobre residuos del generator pre-v1.0 (`<!-- rs:managed -->` con >50% tasks tautológicas como "Stabilize project baseline", "Add automated test harness for Shell"). Solo agrega WARNING al reporte — cero acción automática, invariante de "no modificar sin OK" respetada.
+- **Detección de features shippeadas sin task** (nuevo Step 3b). Corre `git log --since="30 days ago"` filtrando `feat|fix|refactor`, grepea keywords del subject contra el ROADMAP, y lista los commits sin task en el `NEW` del reporte como `[INFERRED]` retroactivos. Aclaración de invariante: git log ES evidencia del repo (persistente), NO chat (efímero).
+- **RENAME+FLIP** para tasks vagas con implementación real detectada (Step 5). Ej: `- [ ] Add automated test harness for Shell` con `bin/lib/diff-classify.self-test.js` existente → propone rename a `- [x] Add self-test for bin/lib/diff-classify.js`. Regla estricta: solo cuando la task original matchea heurística de "vaga" Y la evidence es `strong`.
+- **Convención de labels canónicos para prose** (`[HISTÓRICO]`, `[STALE]`, `[FIXED]`, `[INFERRED]`). Documentada en Step 5 y en el template del reporte. Antes cada corrida elegía labels ad-hoc → caos de anotaciones en 6 meses.
+- **Logging explícito `[SC]` / `[SC→FS]`** por tool call en modo short-circuit (Step 0). Antes solo el `MODE:` final del reporte revelaba el fallback; ahora cada turno es auditable.
+
+### Added — `/roadmap-init` (v1.3)
+- **Signals de skill/plugin project como first-class type** (Step 1). Detecta 2+ de: SKILL.md YAML, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `commands/*.md` con frontmatter, `bin/*.js`, `plugins/**/skills/**/SKILL.md` → clasifica como `type: skill-plugin`. Cierra el bug clásico del generator pre-v1.0 que veía `install.sh/ps1` y clasificaba como "Shell".
+- **5ta pregunta opcional al user: project type override** (Step 2). Choices: `cli`, `skill-plugin`, `web`, `electron`, `monorepo`, `auto` (default). El override humano gana sobre el auto-detect cuando el detector falla feo.
+- **Task inference por type** (Step 4). Para `skill-plugin`: `Compact description in <skill>/SKILL.md`, `Add frontmatter to commands/<name>.md`, `Add smoke test for bin/<entrypoint>.js`. Para `cli`/`web`/`electron`/`monorepo`: plantillas específicas al ecosistema. Invariante nueva: NUNCA generar genéricos por lenguaje ("Add automated test harness for Shell") — ese es el bug legacy que dispara todo el feedback.
+
+### Rationale
+Basado en autofeedback estructurado corriendo `/roadmap-update` v1.2 en un repo real. Los 8 items van a las skills LLM (source de valor real de v1.0+), no al generator legacy en `legacy/roadmap-skill/` (deprecated, no shippado). Ver `ROADMAP.md` Deferred Backlog para ítems del feedback que quedaron fuera de scope.
 
 ## [1.2.0] — 2026-07-16
 
